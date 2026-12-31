@@ -533,16 +533,16 @@ function init(){
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=1.15;
+  renderer.toneMappingExposure=0.92;
   resize();
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=.08; controls.target.set(0,1,-1);
   controls.maxPolarAngle=1.4; controls.minDistance=12; controls.maxDistance=58;
-  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.8));
-  const dir=new THREE.DirectionalLight(0xfff4e0,1.0); dir.position.set(-12,22,8); dir.castShadow=true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.3));
+  const dir=new THREE.DirectionalLight(0xfff4e0,1.25); dir.position.set(-12,22,8); dir.castShadow=true;
   dir.shadow.mapSize.set(2048,2048); dir.shadow.camera.left=-28;dir.shadow.camera.right=28;
   dir.shadow.camera.top=26;dir.shadow.camera.bottom=-26; dir.shadow.camera.far=80; dir.shadow.bias=-.0003; scene.add(dir);
-  const win=new THREE.DirectionalLight(0xbfe0ff,.4); win.position.set(0,8,-16); scene.add(win);
+  const win=new THREE.DirectionalLight(0xbfe0ff,.22); win.position.set(0,8,-16); scene.add(win);
   // Illuminazione d'ambiente (IBL): riflessi morbidi su tutti i materiali
   try{ const pmrem=new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader(); scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),0.04).texture; }catch(e){}
 
