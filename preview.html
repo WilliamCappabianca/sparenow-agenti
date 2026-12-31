@@ -488,8 +488,11 @@ function buildChar(a,i){
   const mixer=new THREE.AnimationMixer(model);
   const actions={}; (ROBOT.animations||[]).forEach(cl=>{ actions[cl.name]=mixer.clipAction(cl); });
   const norm=s=>(s||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
-  const B=n=>{ let o=model.getObjectByName(n); if(o) return o; const t=norm(n); model.traverse(x=>{ if(!o && norm(x.name)===t) o=x; }); return o; };
+  let skin=null; model.traverse(o=>{ if(o.isSkinnedMesh && !skin) skin=o; });
+  const sb=(skin&&skin.skeleton&&skin.skeleton.bones)||[];
+  const B=n=>{ const t=norm(n); return sb.find(b=>norm(b.name)===t) || sb.find(b=>norm(b.name).startsWith(t)) || model.getObjectByName(n); };
   const bones={UpL:B('UpperLeg.L'),UpR:B('UpperLeg.R'),LoL:B('LowerLeg.L'),LoR:B('LowerLeg.R'),UaL:B('UpperArm.L'),UaR:B('UpperArm.R'),LaL:B('LowerArm.L'),LaR:B('LowerArm.R'),Torso:B('Torso')};
+  if(i===1){ window._boneNames=sb.map(b=>b.name); window._boneFound=Object.entries(bones).filter(([k,v])=>v).map(([k])=>k); }
   const lab=document.createElement('div'); lab.className='lab'; lab.textContent=a.emoji+' '+a.nome; labelsEl.appendChild(lab);
   const bub=document.createElement('div'); bub.className='bub'; labelsEl.appendChild(bub);
   const obj={...a,i,group:g,model,mixer,actions,bones,curAnim:null,seat:d.seat,
@@ -536,7 +539,7 @@ function buildTunePanel(){
     row.append(lab,s); box.append(row);
   });
   box.append(out);
-  function refresh(){ out.textContent='Copia e inviami questi valori:\nSIT_Y='+SIT_Y.toFixed(2)+'\nthigh='+SIT.thigh.toFixed(2)+' shin='+SIT.shin.toFixed(2)+'\nuarm='+SIT.uarm.toFixed(2)+' larm='+SIT.larm.toFixed(2); }
+  function refresh(){ out.textContent='Copia e inviami questi valori:\nSIT_Y='+SIT_Y.toFixed(2)+'\nthigh='+SIT.thigh.toFixed(2)+' shin='+SIT.shin.toFixed(2)+'\nuarm='+SIT.uarm.toFixed(2)+' larm='+SIT.larm.toFixed(2)+'\n— diag ossa: trovate '+((window._boneFound||[]).length)+'/9 ['+((window._boneFound||[]).join(','))+']\nnomi: '+((window._boneNames||[]).join(', ')); }
   refresh();
   document.querySelector('.stage').append(box);
 }
