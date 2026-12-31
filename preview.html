@@ -500,7 +500,7 @@ function buildChar(a,i){
 // nome animazione in base allo stato
 const SIT_Y=0.48;  // rialzo del robot quando è seduto, per appoggiarlo sulla sedia
 // posa seduta su misura (radianti) — niente clip "Sitting" (che saltava)
-const SIT={thigh:-1.45, shin:1.55, uarm:-1.35, larm:-0.25};
+const SIT={thigh:-1.45, shin:1.55, uarm:-1.15, larm:0.95};
 function wantedAnim(c){
   if(c.state==='go') return 'Walking';
   if(c.state==='wait') return 'Wave';
