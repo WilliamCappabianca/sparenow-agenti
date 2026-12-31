@@ -487,7 +487,8 @@ function buildChar(a,i){
   scene.add(g);
   const mixer=new THREE.AnimationMixer(model);
   const actions={}; (ROBOT.animations||[]).forEach(cl=>{ actions[cl.name]=mixer.clipAction(cl); });
-  const B=n=>model.getObjectByName(n);
+  const norm=s=>(s||'').replace(/[^a-z0-9]/gi,'').toLowerCase();
+  const B=n=>{ let o=model.getObjectByName(n); if(o) return o; const t=norm(n); model.traverse(x=>{ if(!o && norm(x.name)===t) o=x; }); return o; };
   const bones={UpL:B('UpperLeg.L'),UpR:B('UpperLeg.R'),LoL:B('LowerLeg.L'),LoR:B('LowerLeg.R'),UaL:B('UpperArm.L'),UaR:B('UpperArm.R'),LaL:B('LowerArm.L'),LaR:B('LowerArm.R'),Torso:B('Torso')};
   const lab=document.createElement('div'); lab.className='lab'; lab.textContent=a.emoji+' '+a.nome; labelsEl.appendChild(lab);
   const bub=document.createElement('div'); bub.className='bub'; labelsEl.appendChild(bub);
