@@ -533,13 +533,13 @@ function init(){
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
   renderer.outputEncoding=THREE.sRGBEncoding;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure=0.92;
+  renderer.toneMappingExposure=1.0;
   resize();
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=.08; controls.target.set(0,1,-1);
   controls.maxPolarAngle=1.4; controls.minDistance=12; controls.maxDistance=58;
-  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.3));
-  const dir=new THREE.DirectionalLight(0xfff4e0,1.25); dir.position.set(-12,22,8); dir.castShadow=true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.5));
+  const dir=new THREE.DirectionalLight(0xfff4e0,1.35); dir.position.set(-12,22,8); dir.castShadow=true;
   dir.shadow.mapSize.set(2048,2048); dir.shadow.camera.left=-28;dir.shadow.camera.right=28;
   dir.shadow.camera.top=26;dir.shadow.camera.bottom=-26; dir.shadow.camera.far=80; dir.shadow.bias=-.0003; scene.add(dir);
   const win=new THREE.DirectionalLight(0xbfe0ff,.22); win.position.set(0,8,-16); scene.add(win);
@@ -549,8 +549,8 @@ function init(){
   buildRoom();
   buildAnimals();
   AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
-  // le texture canvas sono in sRGB: marcale così i colori restano giusti con il nuovo output
-  scene.traverse(o=>{ const ms=o.material?[].concat(o.material):[]; ms.forEach(m=>{ if(m&&m.map){ m.map.encoding=THREE.sRGBEncoding; m.map.needsUpdate=true; m.needsUpdate=true; } }); });
+  // le texture canvas sono in sRGB; l'ambiente serve solo per riflessi morbidi (non per inondare di luce)
+  scene.traverse(o=>{ const ms=o.material?[].concat(o.material):[]; ms.forEach(m=>{ if(!m)return; if(m.map){ m.map.encoding=THREE.sRGBEncoding; m.map.needsUpdate=true; } if('envMapIntensity' in m){ m.envMapIntensity=0.35; } m.needsUpdate=true; }); });
   clock=new THREE.Clock();
   document.getElementById('load').style.display='none';
   if(!CFG.webhook){ setTimeout(()=>sendToWilliam(chars[1]),1600); setTimeout(()=>sendToWilliam(chars[4]),3600); }
