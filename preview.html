@@ -490,16 +490,18 @@ function buildChar(a,i){
   const lab=document.createElement('div'); lab.className='lab'; lab.textContent=a.emoji+' '+a.nome; labelsEl.appendChild(lab);
   const bub=document.createElement('div'); bub.className='bub'; labelsEl.appendChild(bub);
   const obj={...a,i,group:g,model,mixer,actions,curAnim:null,seat:d.seat,
-    state:'working',phase:Math.random()*6,walking:false,workTimer:160+Math.random()*320,breakTimer:0,
+    state:'working',phase:Math.random()*6,walking:false,workTimer:300+Math.random()*1100,breakTimer:0,
     need:false,talkT:0,lab,bub,bubble:null,path:null,after:null};
   setAnim(obj,'Idle');
   return obj;
 }
 // nome animazione in base allo stato
+const SIT_Y=0.34;  // rialzo del robot quando è seduto, per appoggiarlo sulla sedia
 function wantedAnim(c){
   if(c.state==='go') return 'Walking';
   if(c.state==='wait') return 'Wave';
   if(c.state==='play') return 'Dance';
+  if(c.state==='working') return 'Sitting';
   return 'Idle';
 }
 const LOOP_ONCE={Wave:false};
@@ -626,14 +628,14 @@ function updateChar(c,dt){
     case 'working':
       c.walking=false; c.workTimer--;
       if(c.workTimer<=0){ const r=Math.random();
-        if(r<.35) goTo(c,COFFEE_AP.x,COFFEE_AP.z,'rest',170+Math.random()*120);
-        else if(r<.55) goTo(c,SOFA_AP.x,SOFA_AP.z,'rest',210+Math.random()*150);
-        else if(r<.78){ const w=pick(WANDER); goTo(c,w[0],w[1],'rest',70+Math.random()*110); }
-        else c.workTimer=150+Math.random()*250; }
+        if(r<.07) goTo(c,COFFEE_AP.x,COFFEE_AP.z,'rest',150+Math.random()*120);
+        else if(r<.12) goTo(c,SOFA_AP.x,SOFA_AP.z,'rest',180+Math.random()*150);
+        else if(r<.16){ const w=pick(WANDER); goTo(c,w[0],w[1],'rest',70+Math.random()*90); }
+        else c.workTimer=700+Math.random()*1200; }   // resta a lavorare a lungo
       break;
     case 'go':
       if(followPath(c,step)){
-        if(c.after==='sit'){ c.group.position.x=c.seat.x; c.group.position.z=c.seat.z; c.group.rotation.y=Math.PI; c.state='working'; c.workTimer=180+Math.random()*300; }
+        if(c.after==='sit'){ c.group.position.x=c.seat.x; c.group.position.z=c.seat.z; c.group.rotation.y=Math.PI; c.state='working'; c.workTimer=500+Math.random()*900; }
         else if(c.after==='talk'){ c.state='wait'; }   // resta finché William non dà l'OK
         else if(c.after==='play'){ c.state='play'; c.breakTimer=260+Math.random()*160; }
         else { c.state='rest'; c.breakTimer=c.stay; }
@@ -643,6 +645,7 @@ function updateChar(c,dt){
     case 'play': c.walking=false; g_rotLerp(c.group, c.pingSide? Math.PI*1.5:Math.PI*0.5, .2); c.breakTimer--; if(c.breakTimer<=0){ leavePing(c); goSeat(c);} break;
     case 'wait': c.walking=false; g_rotLerp(c.group, 0, .2); break;
   }
+  c.group.position.y = (c.state==='working') ? SIT_Y : 0;  // seduto sulla sedia solo mentre lavora
   applyAnim(c);
 }
 function pose(c){
@@ -684,7 +687,7 @@ function animate(){
     const active = pingPlayers.length===2 && pingPlayers.every(p=>p.state==='play');
     pingBall.visible=active;
     if(active){ pingT+=dt*2.2; const s=(Math.sin(pingT)+1)/2; pingBall.position.x=PING_A.x+(PING_B.x-PING_A.x)*s; pingBall.position.z=PING.z+Math.sin(pingT*2)*.3; pingBall.position.y=1.0+Math.abs(Math.sin(pingT))*.5; }
-    breakAcc+=dt; if(breakAcc>15){ breakAcc=0; if(pingPlayers.length===0) startPing(); }
+    breakAcc+=dt; if(breakAcc>55){ breakAcc=0; if(pingPlayers.length===0 && Math.random()<.4) startPing(); }
   }
   controls.update(); renderer.render(scene,camera); syncLabels(); renderChips();
 }
