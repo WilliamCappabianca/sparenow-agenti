@@ -581,7 +581,7 @@ function init(){
   animate();
   // Carica i personaggi 3D (robot animati) e poi costruisce gli agenti
   const gloader=new THREE.GLTFLoader();
-  gloader.load('https://cdn.jsdelivr.net/gh/mrdoob/three.js@r128/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
+  gloader.load('https://raw.githubusercontent.com/mrdoob/three.js/r128/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
     (gltf)=>{
       ROBOT=gltf;
       AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
