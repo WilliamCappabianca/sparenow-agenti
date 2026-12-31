@@ -483,7 +483,7 @@ function buildChar(a,i){
   });
   g.add(model);
   const d=DESKS[i];
-  g.position.set(d.seat.x,0,d.seat.z); g.rotation.y=Math.PI;
+  g.position.set(d.seat.x,0,d.seat.z); g.rotation.y=0;  // rivolto verso il banco (-Z)
   scene.add(g);
   const mixer=new THREE.AnimationMixer(model);
   const actions={}; (ROBOT.animations||[]).forEach(cl=>{ actions[cl.name]=mixer.clipAction(cl); });
@@ -605,7 +605,7 @@ function init(){
       AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
       encodeTextures();
       document.getElementById('load').style.display='none';
-      if(location.search.includes('debug')){ const p=chars[1].seat; camera.position.set(p.x+1.8,1.5,p.z+2.6); controls.target.set(p.x,1.0,p.z-0.4); controls.minDistance=1; controls.update(); }
+      if(location.search.includes('debug')){ const p=chars[1].seat; camera.position.set(p.x+3.3,1.25,p.z-0.3); controls.target.set(p.x,0.95,p.z-0.35); controls.minDistance=1; controls.update(); }
       if(!CFG.webhook){ setTimeout(()=>sendToWilliam(chars[1]),1600); setTimeout(()=>sendToWilliam(chars[4]),3600); }
       setTimeout(()=>startPing(),2400);
       if(CFG.webhook){ pollLive(); setInterval(pollLive,30000); }
@@ -652,7 +652,7 @@ function updateChar(c,dt){
       break;
     case 'go':
       if(followPath(c,step)){
-        if(c.after==='sit'){ c.group.position.x=c.seat.x; c.group.position.z=c.seat.z; c.group.rotation.y=Math.PI; c.state='working'; c.workTimer=500+Math.random()*900; }
+        if(c.after==='sit'){ c.group.position.x=c.seat.x; c.group.position.z=c.seat.z; c.group.rotation.y=0; c.state='working'; c.workTimer=500+Math.random()*900; }
         else if(c.after==='talk'){ c.state='wait'; }   // resta finché William non dà l'OK
         else if(c.after==='play'){ c.state='play'; c.breakTimer=260+Math.random()*160; }
         else { c.state='rest'; c.breakTimer=c.stay; }
