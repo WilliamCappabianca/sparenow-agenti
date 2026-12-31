@@ -437,8 +437,8 @@ function buildDesk(d,i){
   const screen=box(1.15,.72,.08,mat(0x2b303b)); screen.position.set(0,1.66,-.35); screen.castShadow=true; g.add(screen);
   const glow=box(1.02,.6,.02,new THREE.MeshStandardMaterial({color:0x64d2b3,emissive:0x2bbf98,emissiveIntensity:.6,roughness:.4}));
   glow.position.set(0,1.66,-.30); g.add(glow);
-  const chair=box(.7,.1,.7,mat(0x3a3f4c)); chair.position.set(0,.55,1.0); g.add(chair);
-  const cback=box(.7,.6,.1,mat(0x3a3f4c)); cback.position.set(0,.85,1.35); g.add(cback);
+  const chair=box(.7,.12,.7,mat(0x3a3f4c)); chair.position.set(0,.5,1.0); g.add(chair);
+  const cleg=box(.1,.5,.1,mat(0x2b303b)); cleg.position.set(0,.25,1.0); g.add(cleg);
   const kb=box(.8,.04,.28,mat(0x1f242e,.5)); kb.position.set(0,1.1,.2); g.add(kb);
   const deco=i%8;
   if(deco===0){ const p=cyl(.15,.12,.3,10,mat(0xb06a3a,.8)); p.position.set(1.1,1.25,.3); g.add(p); const f=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,0),mat(0x4fa85c,.9)); f.position.set(1.1,1.55,.3); g.add(f);}
@@ -487,9 +487,11 @@ function buildChar(a,i){
   scene.add(g);
   const mixer=new THREE.AnimationMixer(model);
   const actions={}; (ROBOT.animations||[]).forEach(cl=>{ actions[cl.name]=mixer.clipAction(cl); });
+  const B=n=>model.getObjectByName(n);
+  const bones={UpL:B('UpperLeg.L'),UpR:B('UpperLeg.R'),LoL:B('LowerLeg.L'),LoR:B('LowerLeg.R'),UaL:B('UpperArm.L'),UaR:B('UpperArm.R'),LaL:B('LowerArm.L'),LaR:B('LowerArm.R'),Torso:B('Torso')};
   const lab=document.createElement('div'); lab.className='lab'; lab.textContent=a.emoji+' '+a.nome; labelsEl.appendChild(lab);
   const bub=document.createElement('div'); bub.className='bub'; labelsEl.appendChild(bub);
-  const obj={...a,i,group:g,model,mixer,actions,curAnim:null,seat:d.seat,
+  const obj={...a,i,group:g,model,mixer,actions,bones,curAnim:null,seat:d.seat,
     state:'working',phase:Math.random()*6,walking:false,workTimer:300+Math.random()*1100,breakTimer:0,
     need:false,talkT:0,lab,bub,bubble:null,path:null,after:null};
   setAnim(obj,'Idle');
@@ -497,14 +499,14 @@ function buildChar(a,i){
 }
 // nome animazione in base allo stato
 const SIT_Y=0.34;  // rialzo del robot quando è seduto, per appoggiarlo sulla sedia
+// posa seduta su misura (radianti) — niente clip "Sitting" (che saltava)
+const SIT={thigh:-1.45, shin:1.55, uarm:-0.45, larm:-0.8};
 function wantedAnim(c){
   if(c.state==='go') return 'Walking';
   if(c.state==='wait') return 'Wave';
   if(c.state==='play') return 'Dance';
-  if(c.state==='working') return 'Sitting';
   return 'Idle';
 }
-const LOOP_ONCE={Wave:false};
 function setAnim(c,name){
   if(!c.actions||c.curAnim===name) return;
   const next=c.actions[name]||c.actions['Idle']; if(!next) return;
@@ -513,7 +515,21 @@ function setAnim(c,name){
   if(prev&&prev!==next) prev.fadeOut(.3);
   c.curAnim=name;
 }
-function applyAnim(c){ if(c.mixer) setAnim(c,wantedAnim(c)); }
+function applyAnim(c){
+  if(!c.mixer) return;
+  if(c.state==='working'){ if(c.curAnim!=='__sit'){ Object.values(c.actions).forEach(a=>a.stop()); c.curAnim='__sit'; } return; }
+  setAnim(c,wantedAnim(c));
+}
+// posa da seduto che digita: applicata DOPO mixer.update così vince sulle clip ferme
+function poseSeated(c){
+  const b=c.bones; if(!b||!b.UpL) return;
+  b.UpL.rotation.x=SIT.thigh; b.UpR.rotation.x=SIT.thigh;
+  b.LoL.rotation.x=SIT.shin;  b.LoR.rotation.x=SIT.shin;
+  b.UaL.rotation.x=SIT.uarm;  b.UaR.rotation.x=SIT.uarm;
+  const t=performance.now()*0.013;
+  b.LaL.rotation.x=SIT.larm+Math.sin(t)*0.16;      // mani che digitano
+  b.LaR.rotation.x=SIT.larm+Math.sin(t+1.4)*0.16;
+}
 function addHair(head,type,dark){
   if(type==='bald') return;
   if(type==='short'||type==='ponytail'||type==='bun'||type==='long'){
@@ -565,7 +581,7 @@ function init(){
   resize();
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=.08; controls.target.set(0,1,-1);
-  controls.maxPolarAngle=1.4; controls.minDistance=12; controls.maxDistance=58;
+  controls.maxPolarAngle=1.4; controls.minDistance=5; controls.maxDistance=58;
   scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.5));
   const dir=new THREE.DirectionalLight(0xfff4e0,1.35); dir.position.set(-12,22,8); dir.castShadow=true;
   dir.shadow.mapSize.set(2048,2048); dir.shadow.camera.left=-28;dir.shadow.camera.right=28;
@@ -682,7 +698,7 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
   if(!paused){
-    chars.forEach(c=>{ updateChar(c,dt); if(c.mixer) c.mixer.update(dt); });
+    chars.forEach(c=>{ updateChar(c,dt); if(c.mixer) c.mixer.update(dt); if(c.state==='working') poseSeated(c); });
     updateAnimals(dt);
     const active = pingPlayers.length===2 && pingPlayers.every(p=>p.state==='play');
     pingBall.visible=active;
