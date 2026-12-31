@@ -165,7 +165,7 @@ const CORR=3.4;  // corsia centrale (libera) su cui gli omini si spostano latera
 const DESKS=[
  {x:-12,z:-7},{x:-4,z:-7},{x:4,z:-7},{x:12,z:-7},     // fila dietro (sotto le finestre)
  {x:-10,z:-1},{x:-2,z:-1},{x:6,z:-1},{x:14,z:-1},     // fila davanti (sfalsata di 2)
-].map(d=>({x:d.x,z:d.z, seat:{x:d.x, z:d.z+1.0}}));
+].map(d=>({x:d.x,z:d.z, seat:{x:d.x, z:d.z+1.15}}));
 
 const COFFEE={x:-13,z:9.5}, COFFEE_AP={x:-13,z:7.2};
 const SOFA={x:5,z:10.5}, SOFA_AP={x:5,z:8.4};
@@ -437,8 +437,8 @@ function buildDesk(d,i){
   const screen=box(1.15,.72,.08,mat(0x2b303b)); screen.position.set(0,1.66,-.35); screen.castShadow=true; g.add(screen);
   const glow=box(1.02,.6,.02,new THREE.MeshStandardMaterial({color:0x64d2b3,emissive:0x2bbf98,emissiveIntensity:.6,roughness:.4}));
   glow.position.set(0,1.66,-.30); g.add(glow);
-  const chair=box(.7,.12,.7,mat(0x3a3f4c)); chair.position.set(0,.5,1.0); g.add(chair);
-  const cleg=box(.1,.5,.1,mat(0x2b303b)); cleg.position.set(0,.25,1.0); g.add(cleg);
+  const chair=box(.7,.12,.7,mat(0x3a3f4c)); chair.position.set(0,.5,1.15); g.add(chair);
+  const cleg=box(.1,.5,.1,mat(0x2b303b)); cleg.position.set(0,.25,1.15); g.add(cleg);
   const kb=box(.8,.04,.28,mat(0x1f242e,.5)); kb.position.set(0,1.1,.2); g.add(kb);
   const deco=i%8;
   if(deco===0){ const p=cyl(.15,.12,.3,10,mat(0xb06a3a,.8)); p.position.set(1.1,1.25,.3); g.add(p); const f=new THREE.Mesh(new THREE.IcosahedronGeometry(.22,0),mat(0x4fa85c,.9)); f.position.set(1.1,1.55,.3); g.add(f);}
@@ -502,7 +502,7 @@ function buildChar(a,i){
   return obj;
 }
 // nome animazione in base allo stato
-let SIT_Y=0.48;  // rialzo del robot quando è seduto, per appoggiarlo sulla sedia
+let SIT_Y=0.40;  // rialzo del robot quando è seduto, per appoggiarlo sulla sedia
 // posa seduta su misura (radianti) — niente clip "Sitting" (che saltava); regolabile con ?tune=1
 const SIT={thigh:-1.45, shin:1.55, uarm:1.0, larm:-0.35};
 function wantedAnim(c){
