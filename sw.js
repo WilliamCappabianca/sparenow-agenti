@@ -1,5 +1,5 @@
 /* SpareNow Ufficio Agenti - service worker (minimal, PWA installabilità) */
-const CACHE = 'sparenow-agenti-v1';
+const CACHE = 'sparenow-agenti-v2';
 const SHELL = ['./', './index.html', './icon-192.png', './icon-512.png', './manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {

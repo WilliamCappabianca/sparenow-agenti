@@ -49,7 +49,7 @@
   .legend span{display:inline-flex;align-items:center;gap:6px}
   .legend i{width:9px;height:9px;border-radius:50%}
   .reqbar{position:absolute;right:12px;top:50px;display:flex;flex-direction:column;gap:8px;width:248px;
-    max-height:80%;overflow-y:auto;pointer-events:none}
+    max-height:80%;overflow-y:auto;pointer-events:none;z-index:40}
   .ncard{background:rgba(23,27,40,.94);color:#fff;border-radius:13px;padding:10px 12px;box-shadow:var(--shadow);
     pointer-events:auto;backdrop-filter:blur(5px);animation:pop .2s ease-out}
   @keyframes pop{from{transform:translateY(-6px);opacity:0}to{transform:none;opacity:1}}
@@ -556,7 +556,7 @@ function sendToWilliam(c,msg){ if(c.need)return; c.need=true; leavePing(c);
   willQueue.push(c); c.qslot=willQueue.length-1; const s=queueSlot(c.qslot);
   goTo(c,s[0],s[1],'talk'); c.msg=msg||ASKS[c.nome]||'Ho una richiesta per te'; }
 function approve(c){ const i=willQueue.indexOf(c); if(i>=0) willQueue.splice(i,1);
-  c.need=false; c.msg=null; c.qslot=-1; c.cooldownUntil=Date.now()+120000; goSeat(c); repackQueue(); }
+  c.ackMsg=c.msg||''; c.need=false; c.msg=null; c.qslot=-1; c.cooldownUntil=Date.now()+8000; goSeat(c); repackQueue(); }
 function repackQueue(){ willQueue.forEach((c,idx)=>{ if(c.qslot!==idx){ c.qslot=idx; const s=queueSlot(idx); goTo(c,s[0],s[1],'talk'); } }); }
 
 let pingBall, pingPlayers=[], pingT=0;
@@ -678,10 +678,16 @@ async function pollLive(){
     const list=Array.isArray(data)?data:(data.agenti||[]);
     liveState='live';
     if(Array.isArray(data.stato)) applyStato(data.stato);
+    const attivi=new Set(list.map(x=>x.agente));
+    // se un avviso sparisce (condizione risolta), azzero l'ack: una futura ricomparsa richiamerà l'agente
+    chars.forEach(c=>{ if(!attivi.has(c.nome)) c.ackMsg=null; });
     for(const it of list){
       const c=chars.find(x=>x.nome===it.agente);
-      if(c && !c.need && (!c.cooldownUntil || Date.now()>c.cooldownUntil)){
-        sendToWilliam(c, it.messaggio||ASKS[c.nome]);
+      if(!c) continue;
+      const msg=it.messaggio||ASKS[c.nome]||'Ho una richiesta per te';
+      // richiama solo per un messaggio NUOVO: se William ha già dato l'OK a questo stesso messaggio, resta al lavoro
+      if(!c.need && c.ackMsg!==msg && (!c.cooldownUntil || Date.now()>c.cooldownUntil)){
+        sendToWilliam(c, msg);
       }
     }
   }catch(e){ liveState='off'; }
