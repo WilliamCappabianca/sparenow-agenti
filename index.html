@@ -112,6 +112,8 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
 <script>
 const AGENTS=[
  {nome:'Scout',emoji:'🔍',role:'Trova ricambi su MakerWorld',shirt:0x4f46e5,pants:0x334155,skin:0xf0c9a8,hair:'short',hairCol:0x5b3a29,glasses:true},
@@ -168,8 +170,10 @@ const WILL={x:12,z:9.8}, WILL_AP={x:12,z:7.6};
 const PING={x:-3,z:9.8}, PING_A={x:-4.8,z:9.6}, PING_B={x:-1.2,z:9.6};
 const WANDER=[[-11,3.6],[-4,3.6],[3,3.6],[11,3.6]];
 
-function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.85:r,metalness:0.02});}
+function mat(c,r){return new THREE.MeshStandardMaterial({color:c,roughness:r==null?0.7:r,metalness:0.0});}
 function box(w,h,d,m){return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);}
+function rbox(w,h,d,m,seg,rad){ try{ return new THREE.Mesh(new THREE.RoundedBoxGeometry(w,h,d,seg||4,rad==null?Math.min(w,h,d)*0.3:rad),m);}catch(e){ return new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m);} }
+function rgeo(w,h,d,rad){ try{ return new THREE.RoundedBoxGeometry(w,h,d,4,rad==null?Math.min(w,h,d)*0.3:rad);}catch(e){ return new THREE.BoxGeometry(w,h,d);} }
 function cyl(rt,rb,h,s,m){return new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,s||12),m);}
 
 // ---------- STANZA ----------
@@ -457,18 +461,18 @@ function williamDesk(){
 // ---------- PERSONAGGI ----------
 function buildChar(a,i){
   const g=new THREE.Group();
-  const skin=mat(a.skin,.9), shirt=mat(a.shirt,.75), dark=mat(a.hairCol,.9), pants=mat(a.pants,.8);
+  const skin=mat(a.skin,.72), shirt=mat(a.shirt,.6), dark=mat(a.hairCol,.8), pants=mat(a.pants,.7);
   const legL=new THREE.Group(), legR=new THREE.Group();
-  const lgeo=new THREE.BoxGeometry(.2,.62,.2); lgeo.translate(0,-.31,0);
+  const lgeo=rgeo(.2,.62,.2,.09); lgeo.translate(0,-.31,0);
   const lmL=new THREE.Mesh(lgeo,pants), lmR=new THREE.Mesh(lgeo.clone(),pants); lmL.castShadow=lmR.castShadow=true;
   legL.add(lmL); legR.add(lmR); legL.position.set(-.17,.62,0); legR.position.set(.17,.62,0); g.add(legL,legR);
-  const body=box(.5,.6,.32,shirt); body.position.y=.98; body.castShadow=true; g.add(body);
-  const chest=box(.52,.2,.34,new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.18})); chest.position.y=1.12; g.add(chest);
+  const body=rbox(.5,.62,.32,shirt,5,.15); body.position.y=.98; body.castShadow=true; g.add(body);
+  const chest=rbox(.52,.2,.34,new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.14,roughness:.4}),4,.08); chest.position.y=1.12; g.add(chest);
   const armL=new THREE.Group(), armR=new THREE.Group();
-  const ageo=new THREE.BoxGeometry(.16,.5,.16); ageo.translate(0,-.25,0);
+  const ageo=rgeo(.16,.5,.16,.07); ageo.translate(0,-.25,0);
   const amL=new THREE.Mesh(ageo,shirt), amR=new THREE.Mesh(ageo.clone(),shirt); amL.castShadow=amR.castShadow=true;
   armL.add(amL); armR.add(amR); armL.position.set(-.33,1.2,0); armR.position.set(.33,1.2,0); g.add(armL,armR);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.23,16,16),skin); head.position.y=1.55; head.castShadow=true; g.add(head);
+  const head=new THREE.Mesh(new THREE.SphereGeometry(.235,28,24),skin); head.position.y=1.55; head.castShadow=true; g.add(head);
   addHair(head, a.hair, dark);
   if(a.beard){ const b=new THREE.Mesh(new THREE.SphereGeometry(.2,12,12,0,Math.PI*2,Math.PI*0.5,Math.PI*0.5),dark); b.position.set(0,1.48,.02); b.scale.set(1,.7,1); g.add(b);}
   if(a.glasses){ const gl=box(.42,.08,.04,mat(0x1b1b1b,.4)); gl.position.set(0,1.57,.2); g.add(gl);}
@@ -527,19 +531,26 @@ function init(){
   renderer=new THREE.WebGLRenderer({canvas:document.getElementById('scene'),antialias:true});
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));
   renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer.outputEncoding=THREE.sRGBEncoding;
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure=1.0;
   resize();
   controls=new THREE.OrbitControls(camera,renderer.domElement);
   controls.enableDamping=true; controls.dampingFactor=.08; controls.target.set(0,1,-1);
   controls.maxPolarAngle=1.4; controls.minDistance=12; controls.maxDistance=58;
-  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.8));
-  const dir=new THREE.DirectionalLight(0xfff4e0,1.0); dir.position.set(-12,22,8); dir.castShadow=true;
+  scene.add(new THREE.HemisphereLight(0xffffff,0x9a8f78,.5));
+  const dir=new THREE.DirectionalLight(0xfff4e0,1.35); dir.position.set(-12,22,8); dir.castShadow=true;
   dir.shadow.mapSize.set(2048,2048); dir.shadow.camera.left=-28;dir.shadow.camera.right=28;
   dir.shadow.camera.top=26;dir.shadow.camera.bottom=-26; dir.shadow.camera.far=80; dir.shadow.bias=-.0003; scene.add(dir);
-  const win=new THREE.DirectionalLight(0xbfe0ff,.4); win.position.set(0,8,-16); scene.add(win);
+  const win=new THREE.DirectionalLight(0xbfe0ff,.22); win.position.set(0,8,-16); scene.add(win);
+  // Illuminazione d'ambiente (IBL): riflessi morbidi su tutti i materiali
+  try{ const pmrem=new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader(); scene.environment=pmrem.fromScene(new THREE.RoomEnvironment(),0.04).texture; }catch(e){}
 
   buildRoom();
   buildAnimals();
   AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
+  // le texture canvas sono in sRGB; l'ambiente serve solo per riflessi morbidi (non per inondare di luce)
+  scene.traverse(o=>{ const ms=o.material?[].concat(o.material):[]; ms.forEach(m=>{ if(!m)return; if(m.map){ m.map.encoding=THREE.sRGBEncoding; m.map.needsUpdate=true; } if('envMapIntensity' in m){ m.envMapIntensity=0.35; } m.needsUpdate=true; }); });
   clock=new THREE.Clock();
   document.getElementById('load').style.display='none';
   if(!CFG.webhook){ setTimeout(()=>sendToWilliam(chars[1]),1600); setTimeout(()=>sendToWilliam(chars[4]),3600); }
