@@ -509,21 +509,21 @@ function wantedAnim(c){
   if(c.state==='go') return 'Walking';
   if(c.state==='wait') return 'Wave';
   if(c.state==='play') return 'Dance';
+  if(c.state==='working') return 'Sitting';
   return 'Idle';
 }
 function setAnim(c,name){
   if(!c.actions||c.curAnim===name) return;
   const next=c.actions[name]||c.actions['Idle']; if(!next) return;
   const prev=c.curAnim&&c.actions[c.curAnim];
-  next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1); next.setLoop(THREE.LoopRepeat,Infinity); next.fadeIn(.3).play();
+  next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1);
+  if(name==='Sitting'){ next.setLoop(THREE.LoopOnce,1); next.clampWhenFinished=true; }   // si siede una volta e resta fermo (niente salto)
+  else { next.setLoop(THREE.LoopRepeat,Infinity); next.clampWhenFinished=false; }
+  next.fadeIn(.3).play();
   if(prev&&prev!==next) prev.fadeOut(.3);
   c.curAnim=name;
 }
-function applyAnim(c){
-  if(!c.mixer) return;
-  if(c.state==='working'){ if(c.curAnim!=='__sit'){ Object.values(c.actions).forEach(a=>a.stop()); c.curAnim='__sit'; } return; }
-  setAnim(c,wantedAnim(c));
-}
+function applyAnim(c){ if(c.mixer) setAnim(c,wantedAnim(c)); }
 // posa da seduto che digita: applicata DOPO mixer.update così vince sulle clip ferme
 function buildTunePanel(){
   const defs=[['thigh',-3.14,3.14],['shin',-3.14,3.14],['uarm',-3.14,3.14],['larm',-3.14,3.14],['sitY',0,1.3]];
@@ -722,7 +722,7 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
   if(!paused){
-    chars.forEach(c=>{ updateChar(c,dt); if(c.mixer) c.mixer.update(dt); if(c.state==='working') poseSeated(c); });
+    chars.forEach(c=>{ updateChar(c,dt); if(c.mixer) c.mixer.update(dt); });
     updateAnimals(dt);
     const active = pingPlayers.length===2 && pingPlayers.every(p=>p.state==='play');
     pingBall.visible=active;
