@@ -539,7 +539,7 @@ function buildTunePanel(){
     row.append(lab,s); box.append(row);
   });
   box.append(out);
-  function refresh(){ out.textContent='Copia e inviami questi valori:\nSIT_Y='+SIT_Y.toFixed(2)+'\nthigh='+SIT.thigh.toFixed(2)+' shin='+SIT.shin.toFixed(2)+'\nuarm='+SIT.uarm.toFixed(2)+' larm='+SIT.larm.toFixed(2)+'\n— diag ossa: trovate '+((window._boneFound||[]).length)+'/9 ['+((window._boneFound||[]).join(','))+']\nnomi: '+((window._boneNames||[]).join(', ')); }
+  function refresh(){ out.textContent='Copia e inviami questi valori:\nSIT_Y='+SIT_Y.toFixed(2)+'\nthigh='+SIT.thigh.toFixed(2)+' shin='+SIT.shin.toFixed(2)+'\nuarm='+SIT.uarm.toFixed(2)+' larm='+SIT.larm.toFixed(2); }
   refresh();
   document.querySelector('.stage').append(box);
 }
