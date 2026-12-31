@@ -114,6 +114,8 @@
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/RoundedBoxGeometry.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/environments/RoomEnvironment.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script>
 const AGENTS=[
  {nome:'Scout',emoji:'🔍',role:'Trova ricambi su MakerWorld',shirt:0x4f46e5,pants:0x334155,skin:0xf0c9a8,hair:'short',hairCol:0x5b3a29,glasses:true},
@@ -153,6 +155,7 @@ const QUEUE_SLOTS=[[12,7.4],[13.6,7.4],[12,6.2],[13.6,6.2],[12,5.0],[13.6,5.0],[
 const willQueue=[];
 
 let scene,camera,renderer,controls,clock;
+let ROBOT=null;
 const chars=[];
 const labelsEl=document.getElementById('labels');
 const CORR=3.4;  // corsia centrale (libera) su cui gli omini si spostano lateralmente
@@ -461,31 +464,54 @@ function williamDesk(){
 // ---------- PERSONAGGI ----------
 function buildChar(a,i){
   const g=new THREE.Group();
-  const skin=mat(a.skin,.72), shirt=mat(a.shirt,.6), dark=mat(a.hairCol,.8), pants=mat(a.pants,.7);
-  const legL=new THREE.Group(), legR=new THREE.Group();
-  const lgeo=rgeo(.2,.62,.2,.09); lgeo.translate(0,-.31,0);
-  const lmL=new THREE.Mesh(lgeo,pants), lmR=new THREE.Mesh(lgeo.clone(),pants); lmL.castShadow=lmR.castShadow=true;
-  legL.add(lmL); legR.add(lmR); legL.position.set(-.17,.62,0); legR.position.set(.17,.62,0); g.add(legL,legR);
-  const body=rbox(.5,.62,.32,shirt,5,.15); body.position.y=.98; body.castShadow=true; g.add(body);
-  const chest=rbox(.52,.2,.34,new THREE.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.14,roughness:.4}),4,.08); chest.position.y=1.12; g.add(chest);
-  const armL=new THREE.Group(), armR=new THREE.Group();
-  const ageo=rgeo(.16,.5,.16,.07); ageo.translate(0,-.25,0);
-  const amL=new THREE.Mesh(ageo,shirt), amR=new THREE.Mesh(ageo.clone(),shirt); amL.castShadow=amR.castShadow=true;
-  armL.add(amL); armR.add(amR); armL.position.set(-.33,1.2,0); armR.position.set(.33,1.2,0); g.add(armL,armR);
-  const head=new THREE.Mesh(new THREE.SphereGeometry(.235,28,24),skin); head.position.y=1.55; head.castShadow=true; g.add(head);
-  addHair(head, a.hair, dark);
-  if(a.beard){ const b=new THREE.Mesh(new THREE.SphereGeometry(.2,12,12,0,Math.PI*2,Math.PI*0.5,Math.PI*0.5),dark); b.position.set(0,1.48,.02); b.scale.set(1,.7,1); g.add(b);}
-  if(a.glasses){ const gl=box(.42,.08,.04,mat(0x1b1b1b,.4)); gl.position.set(0,1.57,.2); g.add(gl);}
-  for(const ex of [-.08,.08]){ const eye=new THREE.Mesh(new THREE.SphereGeometry(.03,8,8),mat(0x222222,.3)); eye.position.set(ex,1.56,.21); g.add(eye);}
+  // clona il robot animato e lo tinge col colore dell'agente
+  const model=THREE.SkeletonUtils.clone(ROBOT.scene);
+  const bb=new THREE.Box3().setFromObject(model); const nh=(bb.max.y-bb.min.y)||1; const s=1.8/nh;
+  model.scale.setScalar(s); model.position.y=-bb.min.y*s;  // piedi a terra
+  const tint=new THREE.Color(a.shirt);
+  model.traverse(o=>{
+    if(o.isMesh){
+      o.castShadow=true;
+      if(o.material){
+        o.material=o.material.clone();
+        const nm=(o.material.name||'');
+        if(/main/i.test(nm)) o.material.color.copy(tint);          // corpo = colore agente
+        else if(/grey|gray/i.test(nm)) o.material.color.copy(tint).multiplyScalar(0.8); // giunti piu' scuri
+        o.material.envMapIntensity=0.5;
+      }
+    }
+  });
+  g.add(model);
   const d=DESKS[i];
   g.position.set(d.seat.x,0,d.seat.z); g.rotation.y=Math.PI;
   scene.add(g);
+  const mixer=new THREE.AnimationMixer(model);
+  const actions={}; (ROBOT.animations||[]).forEach(cl=>{ actions[cl.name]=mixer.clipAction(cl); });
   const lab=document.createElement('div'); lab.className='lab'; lab.textContent=a.emoji+' '+a.nome; labelsEl.appendChild(lab);
   const bub=document.createElement('div'); bub.className='bub'; labelsEl.appendChild(bub);
-  return {...a,i,group:g,legL,legR,armL,armR,body,head,seat:d.seat,
+  const obj={...a,i,group:g,model,mixer,actions,curAnim:null,seat:d.seat,
     state:'working',phase:Math.random()*6,walking:false,workTimer:160+Math.random()*320,breakTimer:0,
     need:false,talkT:0,lab,bub,bubble:null,path:null,after:null};
+  setAnim(obj,'Idle');
+  return obj;
 }
+// nome animazione in base allo stato
+function wantedAnim(c){
+  if(c.state==='go') return 'Walking';
+  if(c.state==='wait') return 'Wave';
+  if(c.state==='play') return 'Dance';
+  return 'Idle';
+}
+const LOOP_ONCE={Wave:false};
+function setAnim(c,name){
+  if(!c.actions||c.curAnim===name) return;
+  const next=c.actions[name]||c.actions['Idle']; if(!next) return;
+  const prev=c.curAnim&&c.actions[c.curAnim];
+  next.reset().setEffectiveTimeScale(1).setEffectiveWeight(1); next.setLoop(THREE.LoopRepeat,Infinity); next.fadeIn(.3).play();
+  if(prev&&prev!==next) prev.fadeOut(.3);
+  c.curAnim=name;
+}
+function applyAnim(c){ if(c.mixer) setAnim(c,wantedAnim(c)); }
 function addHair(head,type,dark){
   if(type==='bald') return;
   if(type==='short'||type==='ponytail'||type==='bun'||type==='long'){
@@ -548,17 +574,30 @@ function init(){
 
   buildRoom();
   buildAnimals();
-  AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
-  // le texture canvas sono in sRGB; l'ambiente serve solo per riflessi morbidi (non per inondare di luce)
-  scene.traverse(o=>{ const ms=o.material?[].concat(o.material):[]; ms.forEach(m=>{ if(!m)return; if(m.map){ m.map.encoding=THREE.sRGBEncoding; m.map.needsUpdate=true; } if('envMapIntensity' in m){ m.envMapIntensity=0.35; } m.needsUpdate=true; }); });
+  encodeTextures();
   clock=new THREE.Clock();
-  document.getElementById('load').style.display='none';
-  if(!CFG.webhook){ setTimeout(()=>sendToWilliam(chars[1]),1600); setTimeout(()=>sendToWilliam(chars[4]),3600); }
-  setTimeout(()=>startPing(),2400);
   setStatusBadge();
-  if(CFG.webhook){ pollLive(); setInterval(pollLive,30000); }
   window.addEventListener('resize',resize);
   animate();
+  // Carica i personaggi 3D (robot animati) e poi costruisce gli agenti
+  const gloader=new THREE.GLTFLoader();
+  gloader.load('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/models/gltf/RobotExpressive/RobotExpressive.glb',
+    (gltf)=>{
+      ROBOT=gltf;
+      AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
+      encodeTextures();
+      document.getElementById('load').style.display='none';
+      if(!CFG.webhook){ setTimeout(()=>sendToWilliam(chars[1]),1600); setTimeout(()=>sendToWilliam(chars[4]),3600); }
+      setTimeout(()=>startPing(),2400);
+      if(CFG.webhook){ pollLive(); setInterval(pollLive,30000); }
+    },
+    undefined,
+    (err)=>{ console.log('Errore modello 3D',err); document.getElementById('load').textContent='Impossibile caricare i personaggi 3D (rete bloccata).'; }
+  );
+}
+// marca le texture canvas come sRGB e tiene l'ambiente solo per riflessi morbidi
+function encodeTextures(){
+  scene.traverse(o=>{ const ms=o.material?[].concat(o.material):[]; ms.forEach(m=>{ if(!m)return; if(m.map){ m.map.encoding=THREE.sRGBEncoding; m.map.needsUpdate=true; } if('envMapIntensity' in m){ m.envMapIntensity=0.4; } m.needsUpdate=true; }); });
 }
 function resize(){const s=document.querySelector('.stage');camera.aspect=s.clientWidth/s.clientHeight;camera.updateProjectionMatrix();renderer.setSize(s.clientWidth,s.clientHeight,false);}
 function pick(a){return a[Math.floor(Math.random()*a.length)];}
@@ -604,7 +643,7 @@ function updateChar(c,dt){
     case 'play': c.walking=false; g_rotLerp(c.group, c.pingSide? Math.PI*1.5:Math.PI*0.5, .2); c.breakTimer--; if(c.breakTimer<=0){ leavePing(c); goSeat(c);} break;
     case 'wait': c.walking=false; g_rotLerp(c.group, 0, .2); break;
   }
-  pose(c);
+  applyAnim(c);
 }
 function pose(c){
   const L=c.legL,R=c.legR,aL=c.armL,aR=c.armR,g=c.group;
@@ -640,7 +679,7 @@ function animate(){
   requestAnimationFrame(animate);
   const dt=Math.min(clock.getDelta(),.05);
   if(!paused){
-    chars.forEach(c=>updateChar(c,dt));
+    chars.forEach(c=>{ updateChar(c,dt); if(c.mixer) c.mixer.update(dt); });
     updateAnimals(dt);
     const active = pingPlayers.length===2 && pingPlayers.every(p=>p.state==='play');
     pingBall.visible=active;
@@ -706,7 +745,7 @@ async function pollLive(){
 }
 document.getElementById('pause').addEventListener('click',e=>{paused=!paused;e.target.textContent=paused?'▶ Riprendi':'⏸ Pausa';});
 
-if(window.THREE && THREE.OrbitControls){ init(); }
+if(window.THREE && THREE.OrbitControls && THREE.GLTFLoader && THREE.SkeletonUtils){ init(); }
 else { document.getElementById('load').textContent='Impossibile caricare le librerie 3D (rete bloccata).'; }
 </script>
 </body>
