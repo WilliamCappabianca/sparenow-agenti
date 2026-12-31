@@ -605,7 +605,7 @@ function init(){
       AGENTS.forEach((a,i)=>chars.push(buildChar(a,i)));
       encodeTextures();
       document.getElementById('load').style.display='none';
-      if(location.search.includes('debug')){ const c=chars[1]; c.state='working'; c.workTimer=1e9; c.group.position.set(c.seat.x,0,c.seat.z); c.group.rotation.y=0; const p=c.seat; camera.position.set(p.x+2.6,1.2,p.z-0.6); controls.target.set(p.x,0.95,p.z-0.45); controls.minDistance=1; controls.update(); }
+      if(location.search.includes('debug')){ const c=chars[1]; c.state='working'; c.workTimer=1e9; c.group.position.set(c.seat.x,0,c.seat.z); c.group.rotation.y=0; const p=c.seat; camera.position.set(p.x+0.2,2.3,p.z-3.1); controls.target.set(p.x,0.9,p.z-0.1); controls.minDistance=1; controls.update(); }
       if(!CFG.webhook){ setTimeout(()=>sendToWilliam(chars[1]),1600); setTimeout(()=>sendToWilliam(chars[4]),3600); }
       setTimeout(()=>startPing(),2400);
       if(CFG.webhook){ pollLive(); setInterval(pollLive,30000); }
